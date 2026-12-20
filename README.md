@@ -1,71 +1,27 @@
 # Drive Attendance
 
-Flutter attendance tracker for any college. No built-in subjects or holidays. Built for Android.
+An Android app that tracks your college attendance. You enter your own subjects and timetable, mark every class, and the app shows how many classes you can still miss and stay above your target. It works for any college and any schedule. No subjects or holidays are built in.
 
-Data is saved on the phone first, then backed up to the user's own Google Drive (a hidden app folder only this app can open). There is no server and no database to run.
+Your data is saved on the phone first, then backed up to your own Google Drive, in a hidden app folder that only this app can open. There is no server and no database to run.
 
-## Google Cloud setup (website only, no command line)
+## Features
 
-You do this once, as the app owner. Menu names in the console change now and then. Look for the closest match.
+- **Today**: overall percent, and each class of the chosen day. Mark Present, Absent or Cancelled. Older days are one tap away, with a Back to today button.
+- **Pending**: classes that already ended and were never marked. Choose a mark for each class, then tap Confirm under the day. A list shows what will be saved, and nothing is saved until you confirm.
+- **Subjects**: percent, target, and one line of advice for each subject, at-risk first. Open one for its history.
+- **Timetable**: a day list and a week grid, with colors per session type.
+- **Saturday and Sunday**: each can be on or off, with a Count from date and special dates that follow another weekday.
+- **Backup and sync**: works offline. Changes upload to Google Drive later, and several phones can share one account.
+- **Light and dark theme**, with a smooth fade when you switch.
+- Times show in AM and PM.
 
-### 1. Create a project
+## Installing the app
 
-1. Open **console.cloud.google.com** and sign in.
-2. Click the project picker at the top, then **New project**. Name it, then **Create**. Select it.
+1. Download the latest `app-release.apk` from the **Releases** page of this repository.
+2. Open the file on your Android phone. If Android asks, allow installing apps from this source.
+3. Open the app and tap **Continue with Google**.
 
-### 2. Turn on the Drive API
-
-1. Open the menu, **APIs & Services, Library**.
-2. Search **Google Drive API**, open it, click **Enable**.
-
-### 3. Set up the consent screen
-
-1. Open **APIs & Services, OAuth consent screen** (also called **Google Auth Platform**). Click **Get started** if it asks.
-2. **App information**: app name, your support email. **Audience**: choose **External**. Add your email as the contact. Finish.
-3. Open **Data Access** (or **Scopes**), click **Add or remove scopes**.
-4. Search `drive.appdata`. Tick **See, create, and delete its own configuration data in your Google Drive** (`https://www.googleapis.com/auth/drive.appdata`). Click **Update**, then **Save**.
-5. Open **Audience**. While the status is **Testing**, only people on the **Test users** list can sign in (limit 100). Click **Add users** and add your own Google account and your friends' accounts.
-6. To let anyone sign in, click **Publish app** on the same page. This scope is not a sensitive one, so Google should not ask for a review. The console shows what applies to your project.
-
-### 4. Create the Web client (needed, even for Android)
-
-1. Open **Clients** (or **Credentials, Create credentials, OAuth client ID**).
-2. **Application type: Web application**. Name it `web`. No redirect URIs are needed. Click **Create**.
-3. Copy the **Client ID**. It ends with `.apps.googleusercontent.com`.
-4. Open `lib/config.dart` and paste it as `googleServerClientId`.
-
-### 5. Create the Android client
-
-1. Create another client. **Application type: Android**.
-2. **Package name**: `com.example.drive_attendance_tracker`. It must match `applicationId` in `android/app/build.gradle.kts`. If you change one, change the other.
-3. **SHA-1 certificate fingerprint**. Get it without the command line:
-   1. Open the `android` folder of this project in **Android Studio**.
-   2. Open the **Gradle** panel (right side), **app, Tasks, android, signingReport**. Double-click it.
-   3. In the **Run** panel find `Variant: debug` and copy the `SHA1` line.
-4. Paste it, click **Create**. You do not paste this client's ID anywhere.
-5. When you make a release build, add a second Android client with the release key's SHA-1. If you publish on Google Play with Play App Signing, use the SHA-1 shown in Play Console under **Setup, App signing**.
-
-Changes can take a few minutes to start working.
-
-### 6. Run
-
-1. Use a phone or emulator with **Google Play services**.
-2. `flutter pub get`, then `flutter run`.
-3. Tap **Continue with Google**. Allow the Drive access screen. You land in the app.
-
-Without `googleServerClientId` the app shows a setup screen instead.
-
-### Troubleshooting
-
-- **Sign-in is cancelled at once**: the SHA-1, the package name or the Web client ID is wrong. Check steps 4 and 5. Wait a few minutes after any change.
-- **Access blocked, app not verified**: your account is not in **Test users**. Add it, or publish the app.
-- **Sync icon shows a cloud with a slash**: no internet, or the Drive permission ended. Open Settings, **Reconnect Google Drive**.
-- **Drive API error 403**: the Google Drive API is not enabled in this project (step 2).
-
-### iOS (optional)
-
-1. Create a client with **Application type: iOS** and your bundle ID. Copy its Client ID into `googleIosClientId` in `lib/config.dart`.
-2. In `ios/Runner/Info.plist` add `GIDClientID` (the iOS Client ID) and a URL scheme set to the **reversed** client ID.
+Sign-in only works if the owner of the app has added your Google account as a test user, or has published the app. If you see "Access blocked", ask the owner to add your account. The app asks for one permission only: its own hidden folder in your Google Drive.
 
 ## How the backup works
 
@@ -78,8 +34,9 @@ mark class  ->  saved on the phone at once  ->  screen updates
 ```
 
 - Every record has a change time. When two phones differ, the newer change wins, record by record. Settings merge field by field.
+- If another phone writes to the backup while this phone uploads, the upload is refused and the app downloads, merges and uploads again.
 - Deleted records stay as small markers for 180 days, so a delete reaches every phone.
-- The app syncs when it opens, 5 seconds after a change, when it goes to the background, every 3 minutes while open, and when you tap the cloud icon.
+- The app syncs when it opens, 5 seconds after a change, when it returns to the foreground, when it goes to the background with unsaved changes, every 3 minutes while open, and when you tap the pill at the top.
 - With no internet nothing is lost. Changes wait on the phone and upload later.
 - The file is about 50 to 120 KB per year of use.
 - Signing out removes the data from the phone. It comes back from Drive when you sign in again. The app will not sign out while changes are not backed up.
@@ -88,14 +45,14 @@ mark class  ->  saved on the phone at once  ->  screen updates
 
 Five tabs. Everything is yours to set up: subjects, sessions, targets and holidays.
 
-- **Today**: overall percent, then each class of the chosen day. Tap Present, Absent or Cancelled. It saves at once. Tap again to clear. Whole-day actions offer Undo. The day menu marks all unmarked classes present, cancels the day, or adds an extra class.
-- **Pending**: classes never marked, including today's. Pending is not counted as absent.
+- **Today**: overall percent, then each class of the chosen day. Tap Present, Absent or Cancelled. It saves at once. Tap again to clear. Whole-day actions offer Undo. The day menu cancels the day. Mark all present and Extra class are buttons under the date.
+- **Pending**: classes that ended and were never marked. A class of today appears only after its end time. Pending is not counted as absent. Marks are staged first, then saved for one day at a time with Confirm.
 - **Subjects**: percent, target mark and one line of advice for each subject, at-risk first. Tap one for history, extra classes, edit and delete.
-- **Timetable**: Day view for one day, Week view for the whole grid. Session types have their own colors. The short name to full name table is here, and full names appear nowhere else. Archived subjects sit at the bottom.
-- **Settings**: counting start date, default target, holidays and excluded days, Saturday and Sunday (each on or off by itself, with optional special dates that follow another weekday), backup status, guide, about, sign out.
-- **Top right**: backup status (tap to sync) and the light/dark button.
+- **Timetable**: Day view for one day, Week view for the whole grid. The short name to full name table is here, and full names appear nowhere else. Archived subjects sit at the bottom. The subject form warns when two subjects share a time.
+- **Settings**: counting start date, default target, holidays and excluded days, Saturday and Sunday, backup status, appearance, guide, about, sign out.
+- **Top right**: backup status (tap to sync) and the light and dark button.
 
-Changing the counting start date keeps older records. It only changes which days appear in Pending.
+Changing the counting start date keeps older records. It only changes which days appear in Pending. Switching Saturday or Sunday on sets its Count from date to today, so old weekends do not fill the Pending list.
 
 ## Math
 
@@ -120,3 +77,11 @@ lib/
   widgets/                           small shared widgets
 test/                                schedule, merge and sync tests
 ```
+
+## License
+
+MIT. See the `LICENSE` file.
+
+## Author
+
+[Reflexx-cmd](https://github.com/Reflexx-cmd/)
